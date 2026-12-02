@@ -44,14 +44,16 @@
     current = finishCurrent = null;
   }
 
-  // 開始聽。回傳 { done, stop, abort }；done 會得到 { segments, error }
+  // 開始聽。回傳 { done, stop, abort }；done 會得到 { segments, error, audio }
+  // 手機上必須在使用者點按的當下呼叫
   // segments 是一段段辨識結果，每段含多個候選文字
-  function listen({ seconds, onStart }) {
+  function listen({ seconds, onStart, onUpdate }) {
     let rec, timer, guard, settle;
     let segments = [];
     let interim = [];
     let error = null;
     let finished = false;
+    const audio = { started: false, sound: false }; // 診斷：麥克風是否啟動、是否收到聲音
     const android = /android/i.test(navigator.userAgent);
 
     const done = new Promise(resolve => {
@@ -60,7 +62,7 @@
         finished = true;
         clearTimeout(timer);
         clearTimeout(guard);
-        resolve({ segments: segments.concat(interim), error });
+        resolve({ segments: segments.concat(interim), error, audio });
       };
     });
 
@@ -72,8 +74,21 @@
       timeUp = true;
       if (ended) return settle();
       try { rec.stop(); } catch (e) { settle(); }
-      guard = setTimeout(settle, 2500);
+      guard = setTimeout(abort, 2500);
     }
+
+    // 麥克風真正開始收音後才倒數
+    function begin() {
+      if (timer || finished || timeUp) return;
+      timer = setTimeout(stop, seconds * 1000);
+      if (onStart) onStart();
+    }
+
+    const report = () => {
+      if (onUpdate && !finished) {
+        onUpdate({ sound: audio.sound, text: segments.concat(interim).map(a => a[0].trim()).join(' ') });
+      }
+    };
 
     function connect() {
       rec = new Recognition();
@@ -83,11 +98,10 @@
       rec.maxAlternatives = 5;
       rec.onstart = () => {
         ended = false;
-        if (!timer) {
-          timer = setTimeout(stop, seconds * 1000);
-          if (onStart) onStart();
-        }
+        setTimeout(begin, 1500); // 有些瀏覽器不會回報 audiostart
       };
+      rec.onaudiostart = () => { audio.started = true; begin(); };
+      rec.onsoundstart = rec.onspeechstart = () => { audio.sound = true; report(); };
       rec.onresult = event => {
         let finals = [];
         interim = [];
@@ -103,6 +117,8 @@
           }
         }
         segments = kept.concat(finals);
+        audio.sound = true;
+        report();
       };
       rec.onerror = event => {
         if (event.error !== 'no-speech' && event.error !== 'aborted') error = event.error;
@@ -125,7 +141,7 @@
     try {
       connect();
       // 麥克風遲遲沒有啟動
-      guard = setTimeout(() => { if (!timer) { error = 'not-started'; abort(); } }, 8000);
+      guard = setTimeout(() => { if (!timer) { error = 'not-started'; abort(); } }, 20000); // 含第一次詢問權限的時間
     } catch (e) {
       error = 'not-allowed';
       settle();

@@ -295,9 +295,34 @@
     $('u-progress').textContent = label(upgrade);
     guard(async () => {
       await run.say(word.en, 'en-US');
-      if ($('mode').value === 'mic' && Speech.canListen) startMic(word);
-      else startTyping(word);
+      if ($('mode').value !== 'mic' || !Speech.canListen) startTyping(word);
+      else if (touchDevice) readyMic(word);
+      else startMic(word);
     });
+  }
+
+  // 手機和平板的麥克風要由使用者點按才能啟動
+  const touchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+  function readyMic(word) {
+    setStatus('按下面的按鈕，看到「收音中」再開始拼');
+    choices(['🎤 開始拼字', () => startMic(word), true], ['🔤 用點的作答', () => startTyping(word)]);
+  }
+
+  const MIC_ERRORS = {
+    'not-allowed': '麥克風權限被拒絕。請到瀏覽器的網站設定允許麥克風，再重新整理',
+    'service-not-allowed': '語音辨識服務未開啟。iPhone／iPad 請用 Safari，並到「設定 → 一般 → 鍵盤」開啟聽寫',
+    'audio-capture': '找不到麥克風，或麥克風正被其他 App 使用',
+    'network': '語音辨識需要網路連線',
+    'not-started': '麥克風沒有啟動，請改用 Chrome 或 Safari 開啟',
+    'language-not-supported': '這台裝置不支援英文語音辨識'
+  };
+
+  function micProblem(error, audio) {
+    if (error) return `${MIC_ERRORS[error] || '語音辨識發生問題'}（代碼：${error}）`;
+    if (!audio || !audio.started) return '麥克風沒有開始收音，請再按一次';
+    if (!audio.sound) return '麥克風沒有收到聲音。請靠近麥克風大聲一點，並確認沒有其他 App 正在使用';
+    return '有收到聲音，但辨識不出字母。請一個字母一個字母清楚地唸';
   }
 
   function startMic(word) {
@@ -312,15 +337,18 @@
     const seconds = Number($('wait').value);
     const session = Speech.listen({
       seconds,
+      onUpdate({ sound, text }) {
+        if (sound) $('u-heard').textContent = text ? `聽到：${text}` : '🔊 有收到聲音…';
+      },
       onStart() {
-        setStatus('🎤 請一個一個字母拼出來');
+        setStatus('🔴 收音中，請一個一個字母拼出來');
         showCountdown($('u-count'), seconds);
         choices(['我拼完了', () => { session.stop(); choices(); setStatus('判斷中…'); }, true]);
       }
     });
     listener = session;
     guard(async () => {
-      const { segments, error } = await session.done;
+      const { segments, error, audio } = await session.done;
       run.check();
       listener = null;
       $('u-count').textContent = '';
@@ -332,9 +360,8 @@
         return judge(word, '', `要一個字母一個字母拼喔。辨識內容：${heard.raw}`);
       }
       // 完全沒聽到（或麥克風無法使用）時不判分，讓使用者再試
-      const denied = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(error);
-      setStatus(denied ? '無法使用麥克風，請允許權限或改用點字母'
-        : error === 'network' ? '語音辨識需要網路連線' : '沒有聽到聲音', 'bad');
+      $('u-heard').textContent = '';
+      setStatus(micProblem(error, audio), 'bad');
       choices(['🎤 開麥克風再拼一次', () => startMic(word), true], ['🔤 用點的作答', () => startTyping(word)]);
     });
   }
@@ -521,6 +548,9 @@
   });
 
   const warnings = [];
+  if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)) {
+    warnings.push('目前是在 App 內建瀏覽器開啟，麥克風可能無法收音，請改用 Chrome 或 Safari 開啟。');
+  }
   if (!Speech.canSpeak) warnings.push('這個瀏覽器不支援語音發音，請改用 Chrome、Edge 或 Safari。');
   if (!Speech.canListen) {
     warnings.push('這個版本無法使用麥克風辨識，升級頁請用點字母作答。');
