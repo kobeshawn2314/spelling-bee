@@ -45,9 +45,9 @@
   }
 
   // 開始聽。回傳 { done, stop, abort }；done 會得到 { segments, error, audio }
-  // 手機上必須在使用者點按的當下呼叫
+  // 部分手機瀏覽器只允許在使用者點按的當下呼叫
   // segments 是一段段辨識結果，每段含多個候選文字
-  function listen({ seconds, onStart, onUpdate }) {
+  function listen({ seconds, onStart, onUpdate, startTimeout = 20000 }) {
     let rec, timer, guard, settle;
     let segments = [];
     let interim = [];
@@ -86,7 +86,8 @@
 
     const report = () => {
       if (onUpdate && !finished) {
-        onUpdate({ sound: audio.sound, text: segments.concat(interim).map(a => a[0].trim()).join(' ') });
+        const all = segments.concat(interim);
+        onUpdate({ sound: audio.sound, segments: all, text: all.map(a => a[0].trim()).join(' ') });
       }
     };
 
@@ -141,7 +142,7 @@
     try {
       connect();
       // 麥克風遲遲沒有啟動
-      guard = setTimeout(() => { if (!timer) { error = 'not-started'; abort(); } }, 20000); // 含第一次詢問權限的時間
+      guard = setTimeout(() => { if (!timer) { error = 'not-started'; abort(); } }, startTimeout); // 含第一次詢問權限的時間
     } catch (e) {
       error = 'not-allowed';
       settle();

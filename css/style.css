@@ -134,3 +134,24 @@ summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
 .overlay .card { text-align: center; width: min(340px, 100%); animation: pop .4s ease-out; }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
+
+/* 單字圖示與小動畫 */
+.icon { font-size: 4.5rem; line-height: 1.2; }
+.icon:empty { display: none; }
+.icon span { display: inline-block; animation: 1.4s ease-in-out infinite; }
+.list .pic { font-size: 1.8rem; }
+.icon .move-bounce { animation-name: bounce; }
+.icon .move-float { animation-name: float; animation-duration: 2.4s; }
+.icon .move-shake { animation-name: shake; animation-duration: .7s; }
+.icon .move-pulse { animation-name: pulse; }
+.icon .move-spin { animation-name: spin; animation-duration: 3s; animation-timing-function: linear; }
+.icon .move-swing { animation-name: swing; }
+.icon .move-slide { animation-name: slide; animation-duration: 2s; }
+@keyframes bounce { 50% { transform: translateY(-18px); } }
+@keyframes float { 50% { transform: translateY(-10px) rotate(6deg); } }
+@keyframes shake { 25% { transform: translateX(-7px) rotate(-6deg); } 75% { transform: translateX(7px) rotate(6deg); } }
+@keyframes pulse { 50% { transform: scale(1.25); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes swing { 25% { transform: rotate(18deg); } 75% { transform: rotate(-18deg); } }
+@keyframes slide { 25% { transform: translateX(-32px); } 75% { transform: translateX(32px); } }
+@media (prefers-reduced-motion: reduce) { .icon span { animation: none; } }

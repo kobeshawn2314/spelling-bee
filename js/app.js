@@ -72,13 +72,15 @@
     return list;
   }
 
-  const makeDeck = () => ({ list: selectedWords(), index: 0, judged: false, finished: false });
+  const makeDeck = () => ({ list: selectedWords(), index: 0, judged: false, finished: false, tries: 0, silent: 0 });
   const label = deck => {
     const w = deck.list[deck.index];
     return `${w.book}・Part ${w.part}　第 ${deck.index + 1} / ${deck.list.length} 個`;
   };
   function advance(deck) {
     deck.judged = false;
+    deck.tries = 0;
+    deck.silent = 0;
     if (deck.index + 1 >= deck.list.length) { deck.finished = true; return false; }
     deck.index++;
     return true;
@@ -94,6 +96,16 @@
     el.append(b, small);
   }
 
+  function renderIcon(el, word) {
+    el.textContent = '';
+    if (!word) return;
+    const [emoji, motion] = ICONS[word.en] || ['📘', 'pulse'];
+    const span = document.createElement('span');
+    span.className = `move-${motion}`;
+    span.textContent = emoji;
+    el.append(span);
+  }
+
   function renderLetters(el, text) {
     el.textContent = '';
     for (const ch of text) {
@@ -104,7 +116,8 @@
   }
 
   // 一口氣拼出正確字母（1.2 倍語速），再唸單字和簡短中文
-  async function reveal(run, word, lettersEl, meaningEl) {
+  async function reveal(run, word, lettersEl, meaningEl, iconEl) {
+    if (iconEl) renderIcon(iconEl, word);
     renderLetters(lettersEl, word.en);
     [...lettersEl.children].forEach(span => span.classList.add('on'));
     // 用小寫，避免語音唸出 "capital"
@@ -120,6 +133,7 @@
   function contestClear(message) {
     $('c-status').textContent = message;
     $('c-letters').textContent = '';
+    $('c-icon').textContent = '';
     $('c-meaning').textContent = '';
     $('c-progress').textContent = '';
   }
@@ -140,7 +154,7 @@
         await run.sleep(seconds * 1000);
         $('c-count').textContent = '';
         $('c-status').textContent = '✅ 正確拼法';
-        await reveal(run, word, $('c-letters'), $('c-meaning'));
+        await reveal(run, word, $('c-letters'), $('c-meaning'), $('c-icon'));
         contest.judged = true;
         if (!$('auto').checked) { $('c-status').textContent = '按「下一個」繼續'; return; }
         await run.sleep(1500);
@@ -182,7 +196,10 @@
       }
       const button = document.createElement('button');
       button.dataset.index = i;
-      button.textContent = word.en;
+      const picture = document.createElement('span');
+      picture.className = 'pic';
+      picture.textContent = (ICONS[word.en] || ['📘'])[0];
+      button.append(picture, word.en);
       const small = document.createElement('small');
       small.textContent = word.zh;
       button.append(small);
@@ -199,6 +216,7 @@
     const word = practice.list[practice.index];
     $('p-progress').textContent = label(practice);
     $('p-word').textContent = word.en;
+    renderIcon($('p-icon'), word);
     renderMeaning($('p-meaning'), word);
     $('p-list').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.index) === practice.index));
     return word;
@@ -295,17 +313,32 @@
     $('u-progress').textContent = label(upgrade);
     guard(async () => {
       await run.say(word.en, 'en-US');
-      if ($('mode').value !== 'mic' || !Speech.canListen) startTyping(word);
-      else if (touchDevice) readyMic(word);
-      else startMic(word);
+      answerTurn(word, '請拼字');
     });
   }
 
-  // 手機和平板的麥克風要由使用者點按才能啟動
-  const touchDevice = window.matchMedia('(pointer: coarse)').matches;
+  let needsTap = false; // 這台裝置無法自動開麥克風時，改用按鈕
 
-  function readyMic(word) {
-    setStatus('按下面的按鈕，看到「收音中」再開始拼');
+  // 先說提示語，再讓使用者作答
+  function answerTurn(word, prompt) {
+    const run = newRun();
+    const mic = $('mode').value === 'mic' && Speech.canListen;
+    typing = false;
+    $('u-keyboard').hidden = true;
+    $('u-replay').disabled = true;
+    choices();
+    setStatus(`🗣️ ${prompt}`, upgrade.tries ? 'bad' : '');
+    guard(async () => {
+      await run.say(prompt, 'zh-TW');
+      if (!mic) startTyping(word);
+      else if (needsTap) readyMic(word);
+      else startMic(word, true);
+    });
+  }
+
+  function readyMic(word, message = '請按「開始拼字」再拼') {
+    $('u-replay').disabled = false;
+    setStatus(message);
     choices(['🎤 開始拼字', () => startMic(word), true], ['🔤 用點的作答', () => startTyping(word)]);
   }
 
@@ -325,7 +358,7 @@
     return '有收到聲音，但辨識不出字母。請一個字母一個字母清楚地唸';
   }
 
-  function startMic(word) {
+  function startMic(word, auto = false) {
     const run = newRun();
     typing = false;
     $('u-keyboard').hidden = true;
@@ -335,15 +368,29 @@
     choices();
     setStatus('🎤 麥克風準備中…');
     const seconds = Number($('wait').value);
+    let matched = false;
+    let quiet = 0;
     const session = Speech.listen({
       seconds,
-      onUpdate({ sound, text }) {
-        if (sound) $('u-heard').textContent = text ? `聽到：${text}` : '🔊 有收到聲音…';
+      startTimeout: auto ? 8000 : 20000,
+      onUpdate({ sound, text, segments }) {
+        if (!sound) return;
+        $('u-heard').textContent = text ? `聽到：${text}` : '🔊 有收到聲音…';
+        if (!text) return;
+        const now = Speech.parseSegments(segments, word.en);
+        clearTimeout(quiet);
+        if (now.spelled && now.letters === word.en) {
+          matched = true;
+          session.abort(); // 拼對了，立刻判定
+        } else if (!now.spelled || now.letters.length >= word.en.length) {
+          // 字母數已經夠了，停頓一下就判定
+          quiet = setTimeout(() => session.stop(), 2500);
+          timers.push(quiet);
+        }
       },
       onStart() {
-        setStatus('🔴 收音中，請一個一個字母拼出來');
+        setStatus(upgrade.tries ? '🔴 第二次機會，請拼字' : '🔴 請拼字');
         showCountdown($('u-count'), seconds);
-        choices(['我拼完了', () => { session.stop(); choices(); setStatus('判斷中…'); }, true]);
       }
     });
     listener = session;
@@ -351,16 +398,26 @@
       const { segments, error, audio } = await session.done;
       run.check();
       listener = null;
+      clearTimeout(quiet);
       $('u-count').textContent = '';
       $('u-replay').disabled = false;
       const heard = Speech.parseSegments(segments, word.en);
-      // 有聽到內容就直接判定對或錯
+      if (matched || (heard.spelled && heard.letters === word.en)) return judge(word, true);
       if (segments.length) {
-        if (heard.spelled && heard.letters) return judge(word, heard.letters, `辨識內容：${heard.raw}`);
-        return judge(word, '', `要一個字母一個字母拼喔。辨識內容：${heard.raw}`);
+        if (heard.spelled && heard.letters) return wrong(word, heard.letters, `辨識內容：${heard.raw}`);
+        return wrong(word, '', `要一個字母一個字母拼喔。辨識內容：${heard.raw}`);
       }
-      // 完全沒聽到（或麥克風無法使用）時不判分，讓使用者再試
+      // 沒有聽到內容時不算答錯
       $('u-heard').textContent = '';
+      const blocked = ['not-allowed', 'service-not-allowed', 'not-started'].includes(error) || !audio.started;
+      if (auto && blocked) {
+        needsTap = true;
+        return readyMic(word, `無法自動開麥克風，請按「開始拼字」${error ? `（代碼：${error}）` : ''}`);
+      }
+      if (!error && audio.started && upgrade.silent < 1) {
+        upgrade.silent++;
+        return answerTurn(word, '沒有聽到，請再拼一次');
+      }
       setStatus(micProblem(error, audio), 'bad');
       choices(['🎤 開麥克風再拼一次', () => startMic(word), true], ['🔤 用點的作答', () => startTyping(word)]);
     });
@@ -373,15 +430,29 @@
     $('u-replay').disabled = false;
     $('u-heard').textContent = '';
     choices();
-    setStatus('🔤 請點出正確的字母');
+    setStatus(upgrade.tries ? '🔤 第二次機會，請點出正確的字母' : '🔤 請點出正確的字母');
     $('u-letters').textContent = '';
     $('u-keyboard').hidden = false;
+  }
+
+  // 第一次答錯可以再答一次，第二次答錯公布答案
+  function wrong(word, answer, note) {
+    upgrade.tries++;
+    if (upgrade.tries >= 2) return judge(word, false, answer, note);
+    $('u-letters').textContent = '';
+    $('u-heard').textContent = [answer && `你的答案：${answer.toUpperCase()}`, note].filter(Boolean).join('　');
+    answerTurn(word, '有錯，請再拼一次');
   }
 
   function press(key) {
     if (!typing) return;
     const word = upgrade.list[upgrade.index];
-    if (key === 'submit') { if (typed) judge(word, typed); return; }
+    if (key === 'submit') {
+      if (!typed) return;
+      if (typed === word.en) judge(word, true);
+      else wrong(word, typed, '');
+      return;
+    }
     if (key === 'delete') typed = typed.slice(0, -1);
     else if (typed.length < 20) typed += key;
     renderLetters($('u-letters'), typed);
@@ -410,10 +481,9 @@
     box.append(actions);
   }
 
-  function judge(word, answer, note = '') {
+  function judge(word, correct, answer = '', note = '') {
     if (upgrade.judged) return;
     upgrade.judged = true;
-    const correct = answer === word.en;
     const before = levelIndex(score);
     if (correct) {
       score++;
@@ -424,18 +494,21 @@
     const run = newRun();
     upgradeClear('');
     $('u-progress').textContent = label(upgrade);
-    setStatus(correct ? '🎉 拼對了！+1 分' : '❌ 再加油！正確拼法如下', correct ? 'good' : 'bad');
+    setStatus(correct ? '🎉 拼對了，過關！+1 分' : '❌ 再加油！正確拼法如下', correct ? 'good' : 'bad');
     if (!correct) {
       $('u-heard').textContent = [answer && `你的答案：${answer.toUpperCase()}`, note].filter(Boolean).join('　');
     }
     choices(['下一個 ⏭', upgradeNext, true]);
     guard(async () => {
-      await run.say(correct ? '答對了' : '正確的拼法是', 'zh-TW');
+      await run.say(correct ? '答對了，過關' : '正確的拼法是', 'zh-TW');
       await reveal(run, word, $('u-letters'), $('u-meaning'));
       if (levelled) {
         showLevelUp();
         await run.say(`恭喜升級，${LEVELS[levelIndex(score)].name}`, 'zh-TW');
-        return;
+        if (!$('auto').checked) return;
+        await run.sleep(2500);
+        $('levelup').hidden = true;
+        return upgradeNext();
       }
       if ($('auto').checked) {
         await run.sleep(1500);
@@ -491,7 +564,10 @@
     store.set(SCORE_KEY, score);
     renderRank();
   };
-  $('lu-close').onclick = () => { $('levelup').hidden = true; halt(); };
+  $('lu-close').onclick = () => {
+    $('levelup').hidden = true;
+    if ($('auto').checked) upgradeNext(); else halt();
+  };
 
   document.addEventListener('keydown', e => {
     if ($('page-upgrade').hidden || !typing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -513,6 +589,7 @@
     $('p-progress').textContent = `共 ${practice.list.length} 個單字`;
     $('p-word').textContent = '請點選單字';
     $('p-meaning').textContent = '';
+    $('p-icon').textContent = '';
     practiceList();
   }
 
