@@ -14,7 +14,6 @@
     <nav>
       <button class="tab active" data-page="contest">競賽頁</button>
       <button class="tab" data-page="practice">練習頁</button>
-      <button class="tab" data-page="upgrade">升級頁</button>
     </nav>
   </header>
 
@@ -107,57 +106,7 @@
       </div>
       <div class="list" id="p-list"></div>
     </section>
-
-    <!-- 升級頁 -->
-    <section class="page" id="page-upgrade" hidden>
-      <div class="card rank">
-        <div class="badge" id="u-badge"></div>
-        <div class="rank-info">
-          <div class="rank-name" id="u-rank"></div>
-          <div class="bar"><div id="u-bar"></div></div>
-          <div class="rank-sub" id="u-sub"></div>
-        </div>
-      </div>
-      <div class="card stage">
-        <div class="progress" id="u-progress"></div>
-        <div class="status" id="u-status" aria-live="polite">按「開始」，聽到單字後一個一個字母拼出來</div>
-        <div class="countdown" id="u-count"></div>
-        <div class="letters" id="u-letters"></div>
-        <div class="heard" id="u-heard"></div>
-        <div class="meaning" id="u-meaning"></div>
-        <div class="choices" id="u-choices"></div>
-        <div class="keyboard" id="u-keyboard" hidden></div>
-      </div>
-      <div class="controls">
-        <button class="primary" id="u-start">▶ 開始</button>
-        <button id="u-pause">⏸ 暫停</button>
-        <button id="u-replay">🔊 重播單字</button>
-        <button id="u-next">⏭ 下一個</button>
-      </div>
-      <div class="card options">
-        <label>作答方式
-          <select id="mode">
-            <option value="mic">🎤 用嘴巴拼（麥克風）</option>
-            <option value="tap">🔤 點字母作答</option>
-          </select>
-        </label>
-        <details>
-          <summary>等級表（每 30 分升一級）</summary>
-          <ol class="levels" id="u-levels"></ol>
-        </details>
-        <button class="danger" id="u-reset">重設分數</button>
-      </div>
-    </section>
   </main>
-
-  <div class="overlay" id="levelup" hidden>
-    <div class="card">
-      <div class="badge big" id="lu-badge"></div>
-      <h2>恭喜升級！</h2>
-      <p id="lu-text"></p>
-      <button class="primary" id="lu-close">繼續挑戰</button>
-    </div>
-  </div>
 
   <script src="js/words.js"></script>
   <script src="js/icons.js"></script>

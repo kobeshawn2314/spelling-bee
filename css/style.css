@@ -6,8 +6,6 @@
   --accent: #f5b301;
   --accent-text: #2d2a22;
   --line: #eadfbd;
-  --good: #1b8a4b;
-  --bad: #c0392b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -16,8 +14,6 @@
     --text: #f4efe0;
     --muted: #b6ad97;
     --line: #45402f;
-    --good: #58d68d;
-    --bad: #ff8a7a;
     color-scheme: dark;
   }
 }
@@ -27,8 +23,6 @@
   --text: #f4efe0;
   --muted: #b6ad97;
   --line: #45402f;
-  --good: #58d68d;
-  --bad: #ff8a7a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -65,7 +59,6 @@ button, select {
 button { cursor: pointer; font-weight: 600; touch-action: manipulation; }
 button:disabled { opacity: .45; cursor: default; }
 button.primary, .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-button.danger { color: var(--bad); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -83,8 +76,6 @@ summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .stage { text-align: center; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .progress { color: var(--muted); font-size: .85rem; }
 .status { font-size: 1.15rem; font-weight: 600; }
-.status.good { color: var(--good); }
-.status.bad { color: var(--bad); }
 .countdown { font-size: 4rem; font-weight: 800; color: var(--accent); line-height: 1; }
 .countdown:empty { display: none; }
 .letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
@@ -97,8 +88,6 @@ summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .word { font-size: 2rem; font-weight: 800; overflow-wrap: anywhere; }
 .meaning b { display: block; font-size: 1.5rem; margin-bottom: 4px; }
 .meaning small { color: var(--muted); font-size: 1rem; }
-.heard { color: var(--muted); }
-.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
 .controls .wide { grid-column: span 2; }
@@ -109,33 +98,6 @@ summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .list button { display: flex; flex-direction: column; align-items: center; }
 .list button small { color: var(--muted); font-weight: 400; }
 .list button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-
-.keyboard { width: 100%; }
-.keyboard .row { display: flex; justify-content: center; gap: 3px; margin-bottom: 5px; }
-.keyboard .row button { flex: 1; max-width: 52px; padding: 0; min-width: 0; text-transform: uppercase; border-radius: 8px; min-height: 48px; }
-.keyboard .actions { display: flex; gap: 8px; justify-content: center; }
-
-.rank { display: flex; gap: 12px; align-items: center; }
-.badge { width: 64px; height: 64px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 4px solid currentColor; }
-.badge.big { width: 110px; height: 110px; font-size: 3.5rem; margin: 0 auto; }
-.t0 { color: #b87333; }
-.t1 { color: #98a4ae; }
-.t2 { color: #e0a800; }
-.t3 { color: #29b6d8; }
-.t4 { color: #a64ddb; }
-.rank-info { flex: 1; }
-.rank-name { font-size: 1.4rem; font-weight: 800; }
-.bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin: 6px 0; }
-.bar div { height: 100%; background: var(--accent); transition: width .4s; }
-.rank-sub { color: var(--muted); font-size: .9rem; }
-.options { display: flex; flex-direction: column; gap: 10px; }
-.options label { display: flex; flex-direction: column; gap: 4px; }
-.levels { columns: 2; margin: 0; }
-.levels li.now { font-weight: 800; color: var(--good); }
-
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
-.overlay .card { text-align: center; width: min(340px, 100%); animation: pop .4s ease-out; }
-@keyframes pop { from { transform: scale(.5); opacity: 0; } }
 
 /* 單字圖示與小動畫 */
 .icon { font-size: 4.5rem; line-height: 1.2; }
