@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>英文拼字小蜜蜂</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>🐝 英文拼字小蜜蜂</h1>
+    <nav>
+      <button class="tab active" data-page="contest">競賽頁</button>
+      <button class="tab" data-page="practice">練習頁</button>
+      <button class="tab" data-page="upgrade">升級頁</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="filters card">
+      <label>單字表
+        <select id="book">
+          <option value="all">全部</option>
+          <option value="1A">1A</option>
+          <option value="1B">1B</option>
+        </select>
+      </label>
+      <label>Part
+        <select id="part">
+          <option value="all">全部</option>
+          <option value="1">Part 1</option>
+          <option value="2">Part 2</option>
+          <option value="3">Part 3</option>
+          <option value="4">Part 4</option>
+        </select>
+      </label>
+      <label>順序
+        <select id="order">
+          <option value="seq">照順序</option>
+          <option value="random">隨機</option>
+        </select>
+      </label>
+      <details>
+        <summary>⚙️ 設定</summary>
+        <div class="settings">
+          <label>拼字等待秒數
+            <select id="wait">
+              <option value="6">6 秒</option>
+              <option value="8">8 秒</option>
+              <option value="10">10 秒</option>
+              <option value="15">15 秒</option>
+            </select>
+          </label>
+          <label>英文語速
+            <select id="rate">
+              <option value="0.6">慢</option>
+              <option value="0.8">稍慢</option>
+              <option value="1">正常</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="auto"> 自動播放下一個</label>
+        </div>
+      </details>
+    </section>
+
+    <p id="warn" class="warn" hidden></p>
+
+    <!-- 競賽頁 -->
+    <section class="page" id="page-contest">
+      <div class="card stage">
+        <div class="progress" id="c-progress"></div>
+        <div class="status" id="c-status" aria-live="polite">按「開始」進行拼字競賽</div>
+        <div class="countdown" id="c-count"></div>
+        <div class="letters" id="c-letters"></div>
+        <div class="meaning" id="c-meaning"></div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="c-start">▶ 開始</button>
+        <button id="c-pause">⏸ 暫停</button>
+        <button id="c-replay">🔊 重播單字</button>
+        <button id="c-next">⏭ 下一個</button>
+      </div>
+    </section>
+
+    <!-- 練習頁 -->
+    <section class="page" id="page-practice" hidden>
+      <div class="card stage">
+        <div class="progress" id="p-progress"></div>
+        <div class="word" id="p-word">請點選單字</div>
+        <div class="meaning" id="p-meaning"></div>
+      </div>
+      <div class="controls">
+        <button id="p-prev">⏮ 上一個</button>
+        <button id="p-en">🔊 英文發音</button>
+        <button id="p-zh">🀄 中文解說</button>
+        <button id="p-next">⏭ 下一個</button>
+        <button class="primary wide" id="p-all">▶ 連續播放</button>
+        <button class="wide" id="p-pause">⏸ 暫停</button>
+      </div>
+      <div class="list" id="p-list"></div>
+    </section>
+
+    <!-- 升級頁 -->
+    <section class="page" id="page-upgrade" hidden>
+      <div class="card rank">
+        <div class="badge" id="u-badge"></div>
+        <div class="rank-info">
+          <div class="rank-name" id="u-rank"></div>
+          <div class="bar"><div id="u-bar"></div></div>
+          <div class="rank-sub" id="u-sub"></div>
+        </div>
+      </div>
+      <div class="card stage">
+        <div class="progress" id="u-progress"></div>
+        <div class="status" id="u-status" aria-live="polite">按「開始」，聽到單字後一個一個字母拼出來</div>
+        <div class="countdown" id="u-count"></div>
+        <div class="letters" id="u-letters"></div>
+        <div class="heard" id="u-heard"></div>
+        <div class="meaning" id="u-meaning"></div>
+        <div class="choices" id="u-choices"></div>
+        <div class="keyboard" id="u-keyboard" hidden></div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="u-start">▶ 開始</button>
+        <button id="u-pause">⏸ 暫停</button>
+        <button id="u-replay">🔊 重播單字</button>
+        <button id="u-next">⏭ 下一個</button>
+      </div>
+      <div class="card options">
+        <label>作答方式
+          <select id="mode">
+            <option value="mic">🎤 用嘴巴拼（麥克風）</option>
+            <option value="tap">🔤 點字母作答</option>
+          </select>
+        </label>
+        <details>
+          <summary>等級表（每 30 分升一級）</summary>
+          <ol class="levels" id="u-levels"></ol>
+        </details>
+        <button class="danger" id="u-reset">重設分數</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="levelup" hidden>
+    <div class="card">
+      <div class="badge big" id="lu-badge"></div>
+      <h2>恭喜升級！</h2>
+      <p id="lu-text"></p>
+      <button class="primary" id="lu-close">繼續挑戰</button>
+    </div>
+  </div>
+
+  <script src="js/words.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
