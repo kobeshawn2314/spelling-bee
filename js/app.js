@@ -624,6 +624,29 @@
     upgradeClear('已暫停，按「開始」繼續');
   });
 
+  // 美式英文聲音清單（有些瀏覽器稍後才載入）
+  function fillVoices() {
+    const select = $('voice');
+    const chosen = store.get('spellingVoice') || '';
+    select.length = 1;
+    Speech.americanVoices().forEach(v => select.add(new Option(v.name, v.name)));
+    select.value = chosen;
+    if (select.selectedIndex < 0) select.value = '';
+    Speech.setVoice(select.value);
+  }
+  function testVoice() {
+    halt();
+    Speech.speak('Hello! Let\'s practice spelling. Beautiful, tomorrow, understand.', 'en-US', Number($('rate').value));
+  }
+  $('voice').addEventListener('change', () => {
+    store.set('spellingVoice', $('voice').value);
+    Speech.setVoice($('voice').value);
+    testVoice();
+  });
+  $('voice-test').onclick = testVoice;
+  if (window.speechSynthesis) window.speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+  fillVoices();
+
   const warnings = [];
   if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)) {
     warnings.push('目前是在 App 內建瀏覽器開啟，麥克風可能無法收音，請改用 Chrome 或 Safari 開啟。');
