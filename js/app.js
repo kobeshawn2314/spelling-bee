@@ -326,29 +326,16 @@
       $('u-count').textContent = '';
       $('u-replay').disabled = false;
       const heard = Speech.parseSegments(segments, word.en);
-      if (heard.spelled && heard.letters === word.en) return judge(word, heard.letters);
-
-      const retry = ['🎤 開麥克風再拼一次', () => startMic(word), true];
-      const tap = ['🔤 用點的作答', () => startTyping(word)];
-      if (!segments.length) {
-        const denied = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(error);
-        setStatus(denied ? '無法使用麥克風，請允許權限或改用點字母'
-          : error === 'network' ? '語音辨識需要網路連線' : '沒有聽到聲音', 'bad');
-        return choices(retry, tap);
+      // 有聽到內容就直接判定對或錯
+      if (segments.length) {
+        if (heard.spelled && heard.letters) return judge(word, heard.letters, `辨識內容：${heard.raw}`);
+        return judge(word, '', `要一個字母一個字母拼喔。辨識內容：${heard.raw}`);
       }
-      if (heard.spelled && heard.letters) {
-        setStatus('這是聽到的字母，要送出嗎？');
-        renderLetters($('u-letters'), heard.letters);
-      } else {
-        setStatus('請一個字母一個字母拼，不能只唸整個單字', 'bad');
-      }
-      // 只唸整個單字時不顯示辨識文字，以免洩漏答案
-      if (heard.spelled) $('u-heard').textContent = `辨識內容：${heard.raw}`;
-      if (heard.spelled && heard.letters) {
-        choices(['就送出', () => judge(word, heard.letters)], ['聽錯了，用點的', () => startTyping(word), true]);
-      } else {
-        choices(retry, tap, ['看答案', () => judge(word, '')]);
-      }
+      // 完全沒聽到（或麥克風無法使用）時不判分，讓使用者再試
+      const denied = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(error);
+      setStatus(denied ? '無法使用麥克風，請允許權限或改用點字母'
+        : error === 'network' ? '語音辨識需要網路連線' : '沒有聽到聲音', 'bad');
+      choices(['🎤 開麥克風再拼一次', () => startMic(word), true], ['🔤 用點的作答', () => startTyping(word)]);
     });
   }
 
@@ -396,7 +383,7 @@
     box.append(actions);
   }
 
-  function judge(word, answer) {
+  function judge(word, answer, note = '') {
     if (upgrade.judged) return;
     upgrade.judged = true;
     const correct = answer === word.en;
@@ -411,7 +398,9 @@
     upgradeClear('');
     $('u-progress').textContent = label(upgrade);
     setStatus(correct ? '🎉 拼對了！+1 分' : '❌ 再加油！正確拼法如下', correct ? 'good' : 'bad');
-    if (!correct && answer) $('u-heard').textContent = `你的答案：${answer.toUpperCase()}`;
+    if (!correct) {
+      $('u-heard').textContent = [answer && `你的答案：${answer.toUpperCase()}`, note].filter(Boolean).join('　');
+    }
     choices(['下一個 ⏭', upgradeNext, true]);
     guard(async () => {
       await run.say(correct ? '答對了' : '正確的拼法是', 'zh-TW');
