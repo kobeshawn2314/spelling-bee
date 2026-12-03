@@ -69,7 +69,7 @@
   const makeDeck = () => ({ list: selectedWords(), index: 0, judged: false, finished: false });
   const label = deck => {
     const w = deck.list[deck.index];
-    return `${w.book}・Part ${w.part}　第 ${deck.index + 1} / ${deck.list.length} 個`;
+    return `${w.group}　第 ${deck.index + 1} / ${deck.list.length} 個`;
   };
   function advance(deck) {
     deck.judged = false;
@@ -100,20 +100,30 @@
 
   function renderLetters(el, text) {
     el.textContent = '';
-    for (const ch of text) {
-      const span = document.createElement('span');
-      span.textContent = ch;
-      el.append(span);
+    // 片語的每個字分成一組，換行時不會拆散
+    for (const part of text.split(' ')) {
+      const group = document.createElement('div');
+      for (const ch of part) {
+        const span = document.createElement('span');
+        span.textContent = ch;
+        group.append(span);
+      }
+      el.append(group);
     }
   }
+
+  // 唸字母用的文字：片語的字與字之間停頓久一點
+  const spellOut = text => text.split(' ')
+    .map(part => [...part].map(ch => (ch === "'" ? 'apostrophe' : ch)).join(', '))
+    .join('. ');
 
   // 一口氣拼出正確字母（1.2 倍語速），再唸單字和簡短中文
   async function reveal(run, word, lettersEl, meaningEl, iconEl) {
     if (iconEl) renderIcon(iconEl, word);
     renderLetters(lettersEl, word.en);
-    [...lettersEl.children].forEach(span => span.classList.add('on'));
+    lettersEl.querySelectorAll('span').forEach(span => span.classList.add('on'));
     // 用小寫，避免語音唸出 "capital"
-    await run.say([...word.en].join(', '), 'en-US', 1.2);
+    await run.say(spellOut(word.en), 'en-US', 1.2);
     await run.say(word.en, 'en-US');
     renderMeaning(meaningEl, word);
     await run.say(word.zh, 'zh-TW');
@@ -179,11 +189,10 @@
     box.textContent = '';
     let group = '';
     practice.list.forEach((word, i) => {
-      const name = `${word.book}　Part ${word.part}`;
-      if ($('order').value === 'seq' && name !== group) {
-        group = name;
+      if ($('order').value === 'seq' && word.group !== group) {
+        group = word.group;
         const h = document.createElement('h3');
-        h.textContent = name;
+        h.textContent = group;
         box.append(h);
       }
       const button = document.createElement('button');
@@ -275,6 +284,21 @@
       store.set(SETTINGS_KEY, JSON.stringify(settings));
     });
   });
+  // Part／Week 選單依單字表而定
+  function fillParts() {
+    const book = $('book').value;
+    const unit = book === 'WL' ? 'Week' : 'Part';
+    const select = $('part');
+    $('part-label').textContent = book === 'all' ? 'Part／Week' : unit;
+    select.length = 1;
+    if (book !== 'all') {
+      new Set(WORDS.filter(w => w.book === book).map(w => w.part))
+        .forEach(n => select.add(new Option(`${unit} ${n}`, n)));
+    }
+    select.value = 'all';
+    select.disabled = book === 'all';
+  }
+  $('book').addEventListener('change', fillParts); // 要在重設頁面之前
   ['book', 'part', 'order'].forEach(id => $(id).addEventListener('change', resetPages));
 
   document.addEventListener('visibilitychange', () => {
@@ -311,5 +335,6 @@
     $('warn').hidden = false;
   }
 
+  fillParts();
   resetPages();
 })();

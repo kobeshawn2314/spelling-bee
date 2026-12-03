@@ -57,13 +57,14 @@ button, select {
   padding: 8px 12px;
 }
 button { cursor: pointer; font-weight: 600; touch-action: manipulation; }
-button:disabled { opacity: .45; cursor: default; }
+button:disabled, select:disabled { opacity: .45; cursor: default; }
 button.primary, .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters > label { flex: 1 1 90px; font-size: .8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-.filters select { font-size: 1rem; width: 100%; }
+.filters select { font-size: 1rem; width: 100%; padding-inline: 4px; }
+.filters > label:first-child { flex-grow: 1.4; }
 details { width: 100%; }
 .settings select { max-width: 100%; }
 .settings label { max-width: 100%; }
@@ -78,7 +79,8 @@ summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .status { font-size: 1.15rem; font-weight: 600; }
 .countdown { font-size: 4rem; font-weight: 800; color: var(--accent); line-height: 1; }
 .countdown:empty { display: none; }
-.letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.letters div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .letters span {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2rem; height: 2.5rem; border-radius: 8px; border: 2px solid var(--line);
