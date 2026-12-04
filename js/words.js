@@ -553,5 +553,10 @@ milk|牛奶|牛生產的白色飲料。
     )
   );
 
-  window.WORDS = sheets.concat(list);
+  // 精華單字：從 1A、1B 挑出，中文解說沿用原單字
+  const STARRED = ('among,believe,beneath,chatter,clinic,escape,factory,forward,instead,weird,' +
+    'understand,neither,nervous,ostrich,promise,require,subtract,terrible,through,toward').split(',');
+  const starred = STARRED.map(en => ({ ...sheets.find(w => w.en === en), book: 'star', part: 0, group: '⭐ 精華單字' }));
+
+  window.WORDS = sheets.concat(list, starred);
 })();

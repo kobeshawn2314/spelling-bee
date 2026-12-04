@@ -56,7 +56,7 @@
   function selectedWords() {
     const book = $('book').value;
     const part = $('part').value;
-    const list = WORDS.filter(w => (book === 'all' || w.book === book) && (part === 'all' || w.part === Number(part)));
+    const list = WORDS.filter(w => (book === 'all' ? w.book !== 'star' : w.book === book) && (part === 'all' || w.part === Number(part)));
     if ($('order').value === 'random') {
       for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -288,15 +288,16 @@
   function fillParts() {
     const book = $('book').value;
     const unit = book === 'WL' ? 'Week' : 'Part';
+    const whole = book === 'all' || book === 'star'; // 這兩種不分 Part
     const select = $('part');
-    $('part-label').textContent = book === 'all' ? 'Part／Week' : unit;
+    $('part-label').textContent = whole ? 'Part／Week' : unit;
     select.length = 1;
-    if (book !== 'all') {
+    if (!whole) {
       new Set(WORDS.filter(w => w.book === book).map(w => w.part))
         .forEach(n => select.add(new Option(`${unit} ${n}`, n)));
     }
     select.value = 'all';
-    select.disabled = book === 'all';
+    select.disabled = whole;
   }
   $('book').addEventListener('change', fillParts); // 要在重設頁面之前
   ['book', 'part', 'order'].forEach(id => $(id).addEventListener('change', resetPages));
