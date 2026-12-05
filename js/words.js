@@ -1,4 +1,4 @@
-// 單字資料：依 1A → 1B（Part 1 → 4）→ Word List（Week 1 → 19），表格由左到右、由上到下排列。
+// 單字資料：依 1A → 1B（Part 1 → 4）→ Word List（Week 1 → 19），精華單字另排在最前面，表格由左到右、由上到下排列。
 // 每行格式：英文|中文意思|中文解說
 (function () {
   const SHEETS = [
@@ -560,5 +560,5 @@ milk|牛奶|牛生產的白色飲料。
     'beautiful,palace,public,riddle,skinny,slate,social,station,stripe,stuff').split(',');
   const starred = STARRED.map(en => ({ ...sheets.find(w => w.en === en), book: 'star', part: 0, group: '⭐ 精華單字' }));
 
-  window.WORDS = sheets.concat(list, starred);
+  window.WORDS = starred.concat(sheets, list); // 精華單字排在「全部」的最前面
 })();
